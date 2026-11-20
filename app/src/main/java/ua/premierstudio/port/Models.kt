@@ -1,0 +1,112 @@
+package ua.premierstudio.port
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Фірмова палітра P.O.R.T. (Premier-Studio)
+val PortDarkBg = Color(0xFF121518)
+val PortCardBg = Color(0xFF1C2127)
+val PortCyan = Color(0xFF00E5FF)
+val PortOrange = Color(0xFFFF6D00)
+val PortTextMain = Color(0xFFF5F7FA)
+val PortTextMuted = Color(0xFF9AA5B1)
+val StatusGreen = Color(0xFF00E676)
+val StatusRed = Color(0xFFFF5252)
+
+// Модель обладнання (із підтримкою поштучного та кількісного обліку)
+data class DemoEquipment(
+    val id: String,
+    val name: String,
+    val category: String,
+    val subtitle: String,
+    val statusText: String,
+    val statusColor: Color,
+    val warningText: String? = null,
+    val totalQty: Int = 1,
+    val availableQty: Int = 1
+)
+
+// Модель події / трансляції
+data class StudioEvent(
+    val id: Int,
+    val title: String,
+    val dateTime: String,
+    val location: String,
+    val price: String,
+    val equipmentQuantities: Map<String, Int>, // ID техніки -> кількість взятих штук
+    val equipmentNames: List<String>,
+    val isCompleted: Boolean = false
+)
+
+// Універсальна картка обладнання
+@Composable
+fun EquipmentCard(item: DemoEquipment) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = PortCardBg),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = item.id,
+                    color = PortCyan,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Surface(
+                    color = item.statusColor.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = item.statusText,
+                        color = item.statusColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = item.name,
+                color = PortTextMain,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = item.subtitle,
+                color = PortTextMuted,
+                fontSize = 13.sp
+            )
+
+            if (item.warningText != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = item.warningText,
+                    color = StatusRed,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
