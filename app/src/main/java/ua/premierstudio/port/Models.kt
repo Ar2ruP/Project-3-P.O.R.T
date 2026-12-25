@@ -1,5 +1,6 @@
 package ua.premierstudio.port
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -34,7 +35,11 @@ data class DemoEquipment(
     val statusColor: Color,
     val warningText: String? = null,
     val totalQty: Int = 1,
-    val availableQty: Int = 1
+    val availableQty: Int = 1,
+    // Детальні поля для картки-паспорта:
+    val serialNumber: String? = null,
+    val description: String? = null,
+    val purchaseInfo: String? = null
 )
 
 // Модель події / трансляції
@@ -51,11 +56,16 @@ data class StudioEvent(
 
 // Універсальна картка обладнання
 @Composable
-fun EquipmentCard(item: DemoEquipment) {
+fun EquipmentCard(
+    item: DemoEquipment,
+    onClick: () -> Unit = {}
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = PortCardBg),
         shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -63,12 +73,31 @@ fun EquipmentCard(item: DemoEquipment) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = item.id,
-                    color = PortCyan,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = item.id,
+                        color = PortCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (!item.serialNumber.isNullOrBlank()) {
+                        Surface(
+                            color = PortCyan.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text(
+                                text = "S/N",
+                                color = PortCyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
                 Surface(
                     color = item.statusColor.copy(alpha = 0.15f),
                     shape = RoundedCornerShape(6.dp)

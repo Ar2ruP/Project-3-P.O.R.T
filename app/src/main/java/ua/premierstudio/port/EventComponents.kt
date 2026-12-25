@@ -546,3 +546,157 @@ fun EventFormBottomSheet(
         }
     }
 }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EquipmentDetailSheet(
+    item: DemoEquipment,
+    onDismiss: () -> Unit
+) {
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = PortCardBg,
+        contentColor = PortTextMain
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Шапка: Код + Статус
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "${item.id} • ${item.category}",
+                    color = PortCyan,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Surface(
+                    color = item.statusColor.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = item.statusText,
+                        color = item.statusColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            // Назва та короткий опис
+            Text(
+                text = item.name,
+                color = PortTextMain,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = item.subtitle,
+                color = PortTextMuted,
+                fontSize = 14.sp
+            )
+
+            // Попередження (якщо є поломка чи база в дорозі)
+            if (!item.warningText.isNullOrBlank()) {
+                Surface(
+                    color = StatusRed.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = item.warningText,
+                        color = StatusRed,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = PortDarkBg)
+
+            // Серійний номер з кнопкою копіювання
+            if (!item.serialNumber.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(PortDarkBg, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Column {
+                        Text("Серійний номер (S/N)", color = PortTextMuted, fontSize = 11.sp)
+                        Text(
+                            text = item.serialNumber,
+                            color = PortTextMain,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(item.serialNumber))
+                            copied = true
+                        }
+                    ) {
+                        Text(
+                            text = if (copied) "Скопійовано ✓" else "Копіювати",
+                            color = if (copied) StatusGreen else PortCyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            // Детальний опис / комплектація
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Опис та комплектація", color = PortTextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = item.description?.takeIf { it.isNotBlank() } ?: "Детальний опис ще не додано.",
+                    color = PortTextMain,
+                    fontSize = 14.sp
+                )
+            }
+
+            // Кількість (для групових позицій)
+            if (item.totalQty > 1) {
+                Text(
+                    text = "Кількість на складі: ${item.availableQty} вільних із ${item.totalQty} всього",
+                    color = PortTextMuted,
+                    fontSize = 13.sp
+                )
+            }
+
+            // Інформація про покупку / походження
+            if (!item.purchaseInfo.isNullOrBlank()) {
+                Text(
+                    text = item.purchaseInfo,
+                    color = PortTextMuted,
+                    fontSize = 12.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = PortCyan, contentColor = Color.Black),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Закрити", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
