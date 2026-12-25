@@ -1,6 +1,5 @@
 package ua.premierstudio.port
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -14,7 +13,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
+import androidx.room.Ignore
+import androidx.compose.ui.graphics.toArgb
+// Модель обладнання (поштучний + кількісний облік + паспортні дані)
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 // Фірмова палітра P.O.R.T. (Premier-Studio)
 val PortDarkBg = Color(0xFF121518)
 val PortCardBg = Color(0xFF1C2127)
@@ -25,31 +28,64 @@ val PortTextMuted = Color(0xFF9AA5B1)
 val StatusGreen = Color(0xFF00E676)
 val StatusRed = Color(0xFFFF5252)
 
-// Модель обладнання (із підтримкою поштучного та кількісного обліку)
+
+
+@Entity(tableName = "equipment")
 data class DemoEquipment(
-    val id: String,
+    @PrimaryKey val id: String,
     val name: String,
     val category: String,
     val subtitle: String,
     val statusText: String,
-    val statusColor: Color,
+    val statusColorArgb: Int,
     val warningText: String? = null,
     val totalQty: Int = 1,
     val availableQty: Int = 1,
-    // Детальні поля для картки-паспорта:
     val serialNumber: String? = null,
     val description: String? = null,
     val purchaseInfo: String? = null
-)
+) {
+    @Ignore
+    constructor(
+        id: String,
+        name: String,
+        category: String,
+        subtitle: String,
+        statusText: String,
+        statusColor: Color,
+        warningText: String? = null,
+        totalQty: Int = 1,
+        availableQty: Int = 1,
+        serialNumber: String? = null,
+        description: String? = null,
+        purchaseInfo: String? = null
+    ) : this(
+        id = id,
+        name = name,
+        category = category,
+        subtitle = subtitle,
+        statusText = statusText,
+        statusColorArgb = statusColor.toArgb(),
+        warningText = warningText,
+        totalQty = totalQty,
+        availableQty = availableQty,
+        serialNumber = serialNumber,
+        description = description,
+        purchaseInfo = purchaseInfo
+    )
 
-// Модель події / трансляції
+    val statusColor: Color
+        get() = Color(statusColorArgb)
+}
+
+@Entity(tableName = "events")
 data class StudioEvent(
-    val id: Int,
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val title: String,
     val dateTime: String,
     val location: String,
     val price: String,
-    val equipmentQuantities: Map<String, Int>, // ID техніки -> кількість взятих штук
+    val equipmentQuantities: Map<String, Int>,
     val equipmentNames: List<String>,
     val isCompleted: Boolean = false
 )
@@ -61,11 +97,10 @@ fun EquipmentCard(
     onClick: () -> Unit = {}
 ) {
     Card(
+        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = PortCardBg),
         shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -127,7 +162,7 @@ fun EquipmentCard(
                 fontSize = 13.sp
             )
 
-            if (item.warningText != null) {
+            if (!item.warningText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = item.warningText,

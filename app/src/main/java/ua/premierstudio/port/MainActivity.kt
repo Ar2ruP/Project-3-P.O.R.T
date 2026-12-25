@@ -26,14 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import ua.premierstudio.port.ui.theme.PortAppTheme
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.ui.graphics.toArgb
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,16 +111,14 @@ fun PortSplashScreen(onTimeout: () -> Unit) {
     }
 }
 
-// Допоміжна функція для оновлення залишків складу (поштучних і кількісних)
-private fun updateInventoryStock(
-    inventoryList: MutableList<DemoEquipment>,
+// Допоміжна функція для оновлення залишків складу прямо в базі Room
+private suspend fun updateInventoryStockInDb(
+    dao: PortDao,
     itemId: String,
     deltaAvailable: Int,
     eventTitleForSingle: String
 ) {
-    val idx = inventoryList.indexOfFirst { it.id == itemId }
-    if (idx == -1) return
-    val current = inventoryList[idx]
+    val current = dao.getEquipmentById(itemId) ?: return
     val newAvailable = (current.availableQty + deltaAvailable).coerceIn(0, current.totalQty)
 
     val newStatusText: String
@@ -141,34 +142,50 @@ private fun updateInventoryStock(
         }
     }
 
-    inventoryList[idx] = current.copy(
-        availableQty = newAvailable,
-        statusText = newStatusText,
-        statusColor = newStatusColor
+    dao.updateEquipment(
+        current.copy(
+            availableQty = newAvailable,
+            statusText = newStatusText,
+            statusColorArgb = newStatusColor.toArgb()
+        )
     )
 }
 
-// --- 2. ГОЛОВНЕ МЕНЮ, СКЛАД ТА ПОДІЇ ---
+// --- 2. ГОЛОВНЕ МЕНЮ, СКЛАД ТА ПОДІЇ (З БАЗОЮ ROOM) ---
 @Composable
 fun PortMainScreen() {
+    val context = LocalContext.current
+    val dao = remember { PortDatabase.getInstance(context).portDao() }
+    val scope = rememberCoroutineScope()
+
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Всі") }
     var showEventSheet by remember { mutableStateOf(false) }
     var eventToEdit by remember { mutableStateOf<StudioEvent?>(null) }
+    var selectedEquipmentForDetails by remember { mutableStateOf<DemoEquipment?>(null) }
 
-    val inventoryList = remember {
-        mutableStateListOf<DemoEquipment>().apply { addAll(InventoryData.getInitialInventory()) }
+    // Первинне наповнення бази даних при першому запуску на телефоні
+    LaunchedEffect(Unit) {
+        if (dao.getEquipmentCount() == 0) {
+            dao.insertAllEquipment(InventoryData.getInitialInventory())
+        }
+        if (dao.getEventsCount() == 0) {
+            InventoryData.getInitialEvents().forEach { dao.insertEvent(it.copy(id = 0)) }
+        }
     }
-    val eventsList = remember {
-        mutableStateListOf<StudioEvent>().apply { addAll(InventoryData.getInitialEvents()) }
-    }
+
+    // Реактивні списки напряму з Room
+    val inventoryList by dao.observeAllEquipment().collectAsState(initial = emptyList())
+    val eventsList by dao.observeAllEvents().collectAsState(initial = emptyList())
 
     val filteredList = inventoryList.filter { item ->
         val matchesCategory = selectedCategory == "Всі" || item.category == selectedCategory
         val matchesSearch = item.name.contains(searchQuery, ignoreCase = true) ||
                 item.id.contains(searchQuery, ignoreCase = true) ||
-                item.subtitle.contains(searchQuery, ignoreCase = true)
+                item.subtitle.contains(searchQuery, ignoreCase = true) ||
+                (item.serialNumber?.contains(searchQuery, ignoreCase = true) == true) ||
+                (item.description?.contains(searchQuery, ignoreCase = true) == true)
         matchesCategory && matchesSearch
     }
 
@@ -211,7 +228,7 @@ fun PortMainScreen() {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Пошук (Sennheiser, MIC-001, PWR-001...)", color = PortTextMuted, fontSize = 14.sp) },
+                        placeholder = { Text("Пошук (Sennheiser, MIC-001, S/N...)", color = PortTextMuted, fontSize = 14.sp) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = PortCyan) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -321,7 +338,10 @@ fun PortMainScreen() {
                         items = filteredList,
                         key = { it.id }
                     ) { item ->
-                        EquipmentCard(item)
+                        EquipmentCard(
+                            item = item,
+                            onClick = { selectedEquipmentForDetails = item }
+                        )
                     }
                 }
             }
@@ -345,13 +365,11 @@ fun PortMainScreen() {
                                 showEventSheet = true
                             },
                             onCompleteEvent = {
-                                val index = eventsList.indexOf(event)
-                                if (index != -1) {
-                                    eventsList[index] = event.copy(isCompleted = true)
-                                    // Повертаємо кожну позицію у тій кількості, в якій її брали
+                                scope.launch {
+                                    dao.updateEvent(event.copy(isCompleted = true))
                                     event.equipmentQuantities.forEach { (eqId, qtyTaken) ->
-                                        updateInventoryStock(
-                                            inventoryList = inventoryList,
+                                        updateInventoryStockInDb(
+                                            dao = dao,
                                             itemId = eqId,
                                             deltaAvailable = +qtyTaken,
                                             eventTitleForSingle = event.title
@@ -367,7 +385,6 @@ fun PortMainScreen() {
 
         if (showEventSheet) {
             val currentEditing = eventToEdit
-            // Показуємо всю доступну техніку (availableQty > 0) + ту, що вже закріплена за цією подією
             val selectable = inventoryList.filter { item ->
                 item.availableQty > 0 || (currentEditing?.equipmentQuantities?.containsKey(item.id) == true)
             }
@@ -383,63 +400,67 @@ fun PortMainScreen() {
                     val finalTitle = title.ifBlank { "Нова трансляція #${eventsList.size + 1}" }
                     val finalPrice = if (price.isBlank()) "0 грн" else "$price грн"
 
-                    // Формуємо читабельний список назв із кількістю (напр., "PWR-002 • Переноска 10м (x3) — 1 шт.")
                     val formattedNames = selectedMap.mapNotNull { (eqId, qty) ->
                         val item = inventoryList.find { it.id == eqId } ?: return@mapNotNull null
                         if (item.totalQty > 1) "${item.id} • ${item.name} — $qty шт." else "${item.id} • ${item.name}"
                     }
 
-                    if (currentEditing == null) {
-                        val newEvent = StudioEvent(
-                            id = (eventsList.maxOfOrNull { it.id } ?: 0) + 1,
-                            title = finalTitle,
-                            dateTime = dateTime.ifBlank { "Дата не вказана" },
-                            location = location.ifBlank { "Локація не вказана" },
-                            price = finalPrice,
-                            equipmentQuantities = selectedMap,
-                            equipmentNames = formattedNames,
-                            isCompleted = false
-                        )
-                        eventsList.add(0, newEvent)
-                    } else {
-                        // 1. Повертаємо на склад кількість зі старої версії події
-                        currentEditing.equipmentQuantities.forEach { (oldId, oldQty) ->
-                            updateInventoryStock(
-                                inventoryList = inventoryList,
-                                itemId = oldId,
-                                deltaAvailable = +oldQty,
-                                eventTitleForSingle = finalTitle
-                            )
-                        }
-
-                        // 2. Оновлюємо подію
-                        val eventIdx = eventsList.indexOfFirst { it.id == currentEditing.id }
-                        if (eventIdx != -1) {
-                            eventsList[eventIdx] = currentEditing.copy(
+                    scope.launch {
+                        if (currentEditing == null) {
+                            val newEvent = StudioEvent(
+                                id = 0,
                                 title = finalTitle,
                                 dateTime = dateTime.ifBlank { "Дата не вказана" },
                                 location = location.ifBlank { "Локація не вказана" },
                                 price = finalPrice,
                                 equipmentQuantities = selectedMap,
-                                equipmentNames = formattedNames
+                                equipmentNames = formattedNames,
+                                isCompleted = false
+                            )
+                            dao.insertEvent(newEvent)
+                        } else {
+                            currentEditing.equipmentQuantities.forEach { (oldId, oldQty) ->
+                                updateInventoryStockInDb(
+                                    dao = dao,
+                                    itemId = oldId,
+                                    deltaAvailable = +oldQty,
+                                    eventTitleForSingle = finalTitle
+                                )
+                            }
+
+                            dao.updateEvent(
+                                currentEditing.copy(
+                                    title = finalTitle,
+                                    dateTime = dateTime.ifBlank { "Дата не вказана" },
+                                    location = location.ifBlank { "Локація не вказана" },
+                                    price = finalPrice,
+                                    equipmentQuantities = selectedMap,
+                                    equipmentNames = formattedNames
+                                )
                             )
                         }
-                    }
 
-                    // Списуємо зі складу актуальну кількість
-                    selectedMap.forEach { (selectedId, qty) ->
-                        updateInventoryStock(
-                            inventoryList = inventoryList,
-                            itemId = selectedId,
-                            deltaAvailable = -qty,
-                            eventTitleForSingle = finalTitle
-                        )
+                        selectedMap.forEach { (selectedId, qty) ->
+                            updateInventoryStockInDb(
+                                dao = dao,
+                                itemId = selectedId,
+                                deltaAvailable = -qty,
+                                eventTitleForSingle = finalTitle
+                            )
+                        }
                     }
 
                     showEventSheet = false
                     eventToEdit = null
                     selectedTab = 1
                 }
+            )
+        }
+
+        selectedEquipmentForDetails?.let { eq ->
+            EquipmentDetailSheet(
+                item = eq,
+                onDismiss = { selectedEquipmentForDetails = null }
             )
         }
     }

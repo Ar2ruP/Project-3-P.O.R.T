@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -22,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -186,7 +190,7 @@ fun EventCard(
     }
 }
 
-// --- ВІКНО СТВОРЕННЯ ТА РЕДАГУВАННЯ ПОДІЇ (БЕЗ СТРОБІВ + ЛІЧИЛЬНИКИ - / +) ---
+// --- ВІКНО СТВОРЕННЯ ТА РЕДАГУВАННЯ ПОДІЇ ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventFormBottomSheet(
@@ -205,7 +209,6 @@ fun EventFormBottomSheet(
     var eqSearch by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("Всі") }
 
-    // Карта обраної техніки: ID -> кількість взятих штук
     val selectedMap = remember {
         mutableStateMapOf<String, Int>().apply {
             if (editingEvent != null) putAll(editingEvent.equipmentQuantities)
@@ -231,7 +234,7 @@ fun EventFormBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        sheetGesturesEnabled = false, // Прибирає конфлікт свайпу вікна зі скролом списку (строби)
+        sheetGesturesEnabled = false,
         containerColor = PortCardBg
     ) {
         Column(
@@ -546,14 +549,16 @@ fun EventFormBottomSheet(
         }
     }
 }
+
+// --- ДЕТАЛЬНА КАРТКА ОБЛАДНАННЯ (СЕРІЙНИК, ОПИС, КІЛЬКІСТЬ) ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EquipmentDetailSheet(
     item: DemoEquipment,
     onDismiss: () -> Unit
 ) {
-    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
-    var copied by remember { mutableStateOf(false) }
+    val clipboardManager = LocalClipboardManager.current
+    var copied by remember(item.id) { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -563,11 +568,11 @@ fun EquipmentDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Шапка: Код + Статус
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -593,7 +598,6 @@ fun EquipmentDetailSheet(
                 }
             }
 
-            // Назва та короткий опис
             Text(
                 text = item.name,
                 color = PortTextMain,
@@ -606,7 +610,6 @@ fun EquipmentDetailSheet(
                 fontSize = 14.sp
             )
 
-            // Попередження (якщо є поломка чи база в дорозі)
             if (!item.warningText.isNullOrBlank()) {
                 Surface(
                     color = StatusRed.copy(alpha = 0.12f),
@@ -625,7 +628,6 @@ fun EquipmentDetailSheet(
 
             HorizontalDivider(color = PortDarkBg)
 
-            // Серійний номер з кнопкою копіювання
             if (!item.serialNumber.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -646,7 +648,7 @@ fun EquipmentDetailSheet(
                     }
                     TextButton(
                         onClick = {
-                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(item.serialNumber))
+                            clipboardManager.setText(AnnotatedString(item.serialNumber))
                             copied = true
                         }
                     ) {
@@ -659,7 +661,6 @@ fun EquipmentDetailSheet(
                 }
             }
 
-            // Детальний опис / комплектація
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Опис та комплектація", color = PortTextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Text(
@@ -669,7 +670,6 @@ fun EquipmentDetailSheet(
                 )
             }
 
-            // Кількість (для групових позицій)
             if (item.totalQty > 1) {
                 Text(
                     text = "Кількість на складі: ${item.availableQty} вільних із ${item.totalQty} всього",
@@ -678,7 +678,6 @@ fun EquipmentDetailSheet(
                 )
             }
 
-            // Інформація про покупку / походження
             if (!item.purchaseInfo.isNullOrBlank()) {
                 Text(
                     text = item.purchaseInfo,

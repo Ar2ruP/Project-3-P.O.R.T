@@ -16,7 +16,7 @@ object InventoryData {
     fun getInitialInventory(): List<DemoEquipment> = listOf(
         // --- РАДІОСИСТЕМИ ---
         DemoEquipment("MIC-001", "Sony UWP-D", "Радіосистеми", "Приймач URX-P03 + Петлиця UTX-B03 + Ручний UTX-M03 • 470–638 MHz", "Вільний", StatusGreen),
-        DemoEquipment("MIC-002", "Sennheiser EM 500", "Радіосистеми", "Бодіпак + Накамерний міні-приймач • (630–662 MHz)", "Вільний", StatusGreen, ),
+        DemoEquipment("MIC-002", "Sennheiser EM 500", "Радіосистеми", "Бодіпак + Накамерний міні-приймач • (630–662 MHz)", "Вільний", StatusGreen),
         DemoEquipment("MIC-003", "Sennheiser EW 100 G3 (Петличний)", "Радіосистеми", "Приймач EM100 + Петлиця SK100 + Капсула XLR SKP100 • Range E (823–865 MHz)", "Вільний", StatusGreen),
         DemoEquipment("MIC-004", "Sennheiser EW 100 G3", "Радіосистеми", "Приймач EM100 + Ручний мікрофон SKM100 • Range E (823–865 MHz)", "Вільний", StatusGreen),
         DemoEquipment("MIC-005", "Sennheiser EW 100 G4", "Радіосистеми", "База EM100 G4 + Ручний SKM100 G4 • Range A (516–558 MHz)", "У ремонті", StatusRed, totalQty = 1, availableQty = 0),
@@ -91,7 +91,11 @@ object InventoryData {
             location = "Івано-Франківськ, Студія",
             price = "8 500 грн",
             equipmentQuantities = emptyMap(),
-            equipmentNames = listOf("CAM-007 • Canon EOS R6 Mark II", "CAP-001 • Blackmagic ATEM Mini Pro", "MIC-003 • Sennheiser EW 100 G3"),
+            equipmentNames = listOf(
+                "CAM-007 • Canon EOS R6 Mark II",
+                "CAP-001 • Blackmagic ATEM Mini Pro",
+                "MIC-003 • Sennheiser EW 100 G3"
+            ),
             isCompleted = true
         )
     )
