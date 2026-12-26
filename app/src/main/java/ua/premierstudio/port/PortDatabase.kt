@@ -32,6 +32,7 @@ class PortConverters {
 
 @Dao
 interface PortDao {
+
     // --- ТЕХНІКА ---
     @Query("SELECT * FROM equipment ORDER BY id ASC")
     fun observeAllEquipment(): Flow<List<DemoEquipment>>
@@ -60,6 +61,12 @@ interface PortDao {
 
     @Update
     suspend fun updateEvent(event: StudioEvent)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEquipment(item: DemoEquipment)
+
+    @Delete
+    suspend fun deleteEquipment(item: DemoEquipment)
 }
 
 @Database(

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +37,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ua.premierstudio.port.ui.theme.PortAppTheme
 import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.ui.graphics.toArgb
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -162,6 +162,7 @@ fun PortMainScreen() {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Всі") }
     var showEventSheet by remember { mutableStateOf(false) }
+    var showAddEquipmentSheet by remember { mutableStateOf(false) }
     var eventToEdit by remember { mutableStateOf<StudioEvent?>(null) }
     var selectedEquipmentForDetails by remember { mutableStateOf<DemoEquipment?>(null) }
 
@@ -314,13 +315,22 @@ fun PortMainScreen() {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    eventToEdit = null
-                    showEventSheet = true
+                    if (selectedTab == 0) {
+                        showAddEquipmentSheet = true
+                    } else {
+                        eventToEdit = null
+                        showEventSheet = true
+                    }
                 },
-                containerColor = PortOrange,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = "Створити подію") },
-                text = { Text("Нова подія", fontWeight = FontWeight.Bold) }
+                containerColor = if (selectedTab == 0) PortCyan else PortOrange,
+                contentColor = if (selectedTab == 0) Color.Black else Color.White,
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = {
+                    Text(
+                        text = if (selectedTab == 0) "Додати техніку" else "Нова подія",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             )
         }
     ) { innerPadding ->
@@ -460,7 +470,32 @@ fun PortMainScreen() {
         selectedEquipmentForDetails?.let { eq ->
             EquipmentDetailSheet(
                 item = eq,
-                onDismiss = { selectedEquipmentForDetails = null }
+                onDismiss = { selectedEquipmentForDetails = null },
+                onSaveChanges = { updatedItem ->
+                    selectedEquipmentForDetails = updatedItem
+                    scope.launch {
+                        dao.updateEquipment(updatedItem)
+                    }
+                },
+                onDeleteEquipment = { itemToDelete ->
+                    selectedEquipmentForDetails = null
+                    scope.launch {
+                        dao.deleteEquipment(itemToDelete)
+                    }
+                }
+            )
+        }
+
+        if (showAddEquipmentSheet) {
+            AddEquipmentBottomSheet(
+                existingIds = inventoryList.map { it.id },
+                onDismiss = { showAddEquipmentSheet = false },
+                onAddEquipment = { newItem ->
+                    scope.launch {
+                        dao.insertEquipment(newItem)
+                    }
+                    showAddEquipmentSheet = false
+                }
             )
         }
     }

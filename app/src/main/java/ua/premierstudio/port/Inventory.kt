@@ -19,8 +19,8 @@ object InventoryData {
         DemoEquipment("MIC-002", "Sennheiser EM 500", "Радіосистеми", "Бодіпак + Накамерний міні-приймач • (630–662 MHz)", "Вільний", StatusGreen),
         DemoEquipment("MIC-003", "Sennheiser EW 100 G3 (Петличний)", "Радіосистеми", "Приймач EM100 + Петлиця SK100 + Капсула XLR SKP100 • Range E (823–865 MHz)", "Вільний", StatusGreen),
         DemoEquipment("MIC-004", "Sennheiser EW 100 G3", "Радіосистеми", "Приймач EM100 + Ручний мікрофон SKM100 • Range E (823–865 MHz)", "Вільний", StatusGreen),
-        DemoEquipment("MIC-005", "Sennheiser EW 100 G4", "Радіосистеми", "База EM100 G4 + Ручний SKM100 G4 • Range A (516–558 MHz)", "У ремонті", StatusRed, totalQty = 1, availableQty = 0),
-        DemoEquipment("MIC-006", "Sennheiser EW 300 G3", "Радіосистеми", "База EM300 G3 + Ручний SKM 300 G3 • Range G (566–608 MHz)", "В дорозі", PortOrange, totalQty = 1, availableQty = 0),
+        DemoEquipment("MIC-005", "Sennheiser EW 100 G4", "Радіосистеми", "База EM100 G4 + Ручний SKM100 G4 • Range A (516–558 MHz)", "Вільний", StatusGreen, totalQty = 1, availableQty = 0),
+        DemoEquipment("MIC-006", "Sennheiser EW 300 G3", "Радіосистеми", "База EM300 G3 + Ручний SKM 300 G3 • Range G (566–608 MHz)", "Вільний", StatusGreen, totalQty = 1, availableQty = 0),
         DemoEquipment("MIC-008", "JTS US-901D", "Радіосистеми", "База JTS US-901D + Мікрофон JTS DMC-3 • 782–806 MHz", "Вільний", StatusGreen),
 
         // --- КАМЕРИ ТА ОПТИКА ---
@@ -51,7 +51,7 @@ object InventoryData {
 
         // --- НОУТБУКИ ТА ПК ---
         DemoEquipment("LAP-001", "MSI GE62 7RE Apache Pro", "Ноутбуки", "i7-7700HQ • 32GB • GTX 1050Ti • 970 Evo Plus", "Вільний", StatusGreen),
-        DemoEquipment("LAP-002", "MSI (RTX 4090)", "Ноутбуки", "i9-13980HX • 128GB DDR5 • RTX 4090", "Вільний", StatusGreen),
+        DemoEquipment("LAP-002", "MSI Titan GT77HX 13VI-028US", "Ноутбуки", "i9-13980HX • 128GB DDR5 • RTX 4090", "Вільний", StatusGreen),
         DemoEquipment("LAP-003", "MacBook Pro 15\" 2017", "Ноутбуки", "i7-7700HQ • 16GB • Radeon Pro 555 • 512GB", "Вільний", StatusGreen),
         DemoEquipment("LAP-004", "MacBook Pro 16\" 2019", "Ноутбуки", "i7-9750H • 16GB • Radeon Pro 5300M", "Вільний", StatusGreen),
         DemoEquipment("LAP-005", "MacBook Pro 13\" 2020", "Ноутбуки", "Apple M1 • 16GB LPDDR4X • 512GB SSD", "Вільний", StatusGreen),
